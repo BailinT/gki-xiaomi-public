@@ -1,0 +1,185 @@
+name: 内核构建 - Android 13 (5.10)
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+permissions:
+  contents: write
+  actions: write
+on:
+  workflow_dispatch:
+    inputs:
+      kernelsu_branch:
+        description: KSU 分支 (留空=main)
+        required: false
+        type: string
+        default: ''
+      clean_build:
+        description: 清洁构建
+        required: false
+        type: boolean
+        default: false
+      version:
+        required: false
+        type: string
+        default: ''
+      build_time:
+        required: false
+        type: string
+        default: ''
+      use_zram:
+        required: false
+        type: boolean
+        default: false
+      use_bbg:
+        required: false
+        type: boolean
+        default: false
+      use_rekernel:
+        required: false
+        type: boolean
+        default: false
+      cve_2026_43499_patch:
+        required: false
+        type: boolean
+        default: true
+      cancel_susfs:
+        required: false
+        type: boolean
+        default: false
+      droidspaces:
+        required: false
+        type: string
+        default: 'off'
+      droidspaces_ntsync:
+        required: false
+        type: boolean
+        default: false
+      build_bypass:
+        required: false
+        type: boolean
+        default: false
+      use_kpn:
+        required: false
+        type: boolean
+        default: true
+      use_nomount:
+        required: false
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      clean_build:
+        type: boolean
+        default: false
+      kernelsu_branch:
+        type: string
+        required: true
+      version:
+        type: string
+        required: false
+      build_time:
+        type: string
+        required: false
+      use_zram:
+        type: boolean
+        required: true
+      use_bbg:
+        type: boolean
+        required: true
+      use_rekernel:
+        type: boolean
+        default: false
+      cve_2026_43499_patch:
+        type: boolean
+        default: true
+      cancel_susfs:
+        type: boolean
+        default: false
+      droidspaces:
+        type: string
+        default: 'off'
+      droidspaces_ntsync:
+        type: boolean
+        default: false
+      build_bypass:
+        type: boolean
+        default: false
+      use_kpn:
+        type: boolean
+        default: true
+      use_nomount:
+        required: false
+        type: boolean
+        default: false
+jobs:
+  prepare-matrix:
+    uses: ./.github/workflows/prepare-matrix.yml
+    with:
+      data_file: data/android13/5.10.json
+      deduplicate_sublevels: false
+  build:
+    needs: prepare-matrix
+    name: ${{ matrix.kernel_version }}.${{ matrix.sub_level }}-${{ matrix.android_version }}-${{ matrix.os_patch_level }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.prepare-matrix.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+    - name: 打码（引擎仓名）
+      shell: bash
+      env:
+        ER: ${{ secrets.ENGINE_REPO }}
+      run: 'set -e
+
+        [ -n "$ER" ] || { echo "::error::ENGINE_REPO secret not set"; exit 1; }
+
+        printf "::add-mask::%s\n" "$ER"
+
+        for part in $(echo "$ER" | tr "/" " \n"); do printf "::add-mask::%s\n" "$part"; done
+
+        echo "engine repo masked"'
+    - name: 检出引擎仓（私有）
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ secrets.ENGINE_REPO }}
+        ssh-key: ${{ secrets.ENGINE_KEY }}
+        path: .engine
+        persist-credentials: false
+    - name: 打码（引擎提交）
+      shell: bash
+      run: 'set -e
+
+        SHA=$(git -C .engine rev-parse HEAD)
+
+        printf "::add-mask::%s\n" "$SHA"
+
+        for n in 7 8 9 10 12; do printf "::add-mask::%s\n" "${SHA:0:$n}"; done
+
+        echo "engine commit masked"'
+    - name: 构建
+      uses: ./.engine/actions/gki-build
+      with:
+        clean_build: ${{ inputs.clean_build }}
+        android_version: ${{ matrix.android_version }}
+        kernel_version: ${{ matrix.kernel_version }}
+        sub_level: ${{ matrix.sub_level }}
+        os_patch_level: ${{ matrix.os_patch_level }}
+        revision: ${{ matrix.revision || '' }}
+        ksu_variant: ${{ inputs.clean_build && 'Clean' || 'BakaSU' }}
+        ksu_branch: ${{ inputs.kernelsu_branch }}
+        version: ${{ inputs.version || '' }}
+        build_time: ${{ inputs.build_time || '' }}
+        use_zram: ${{ inputs.use_zram }}
+        use_bbg: ${{ inputs.use_bbg }}
+        use_rekernel: ${{ inputs.use_rekernel || false }}
+        cve_2026_43499_patch: ${{ inputs.cve_2026_43499_patch }}
+        supp_op: false
+        enable_susfs: ${{ !inputs.cancel_susfs }}
+        droidspaces: ${{ inputs.droidspaces || 'off' }}
+        droidspaces_ntsync: ${{ inputs.droidspaces_ntsync || false }}
+        build_bypass: ${{ inputs.build_bypass || false }}
+        use_kpn: ${{ inputs.use_kpn || false }}
+        use_nomount: ${{ inputs.use_nomount || false }}

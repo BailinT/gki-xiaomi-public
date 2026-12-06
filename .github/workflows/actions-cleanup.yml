@@ -1,0 +1,38 @@
+name: 清理过期 Actions 历史
+permissions:
+  contents: read
+  actions: write
+on:
+  schedule:
+    - cron: '43 4 */3 * *'
+  workflow_dispatch:
+    inputs:
+      clear_history:
+        description: '立即清掉全部已完成历史（忽略保留天数）'
+        type: boolean
+        default: false
+      dry_run:
+        description: '只预览不删除'
+        type: boolean
+        default: true
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: public-actions-cleanup
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts/cleanup_actions.py
+          sparse-checkout-cone-mode: false
+      - name: 删除超过保留期的已完成 run 与 artifact
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CLEANUP_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          CLEANUP_RETENTION_DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.clear_history && '0' || '3' }}
+        run: python3 .github/scripts/cleanup_actions.py

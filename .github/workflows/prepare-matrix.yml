@@ -1,0 +1,70 @@
+name: 准备 GKI 构建矩阵
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+on:
+  workflow_call:
+    inputs:
+      data_file:
+        description: GKI 版本数据文件
+        required: true
+        type: string
+      deduplicate_sublevels:
+        description: 每个内核子版本仅保留首个补丁级别
+        required: false
+        type: boolean
+        default: true
+      kernel_filter:
+        description: 指定完整内核版本或主版本.X，留空构建完整矩阵
+        required: false
+        type: string
+        default: ''
+    outputs:
+      matrix:
+        description: GitHub Actions 构建矩阵
+        value: ${{ jobs.prepare.outputs.matrix }}
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+    - name: 打码（引擎仓名）
+      shell: bash
+      env:
+        ER: ${{ secrets.ENGINE_REPO }}
+      run: 'set -e
+
+        printf "::add-mask::%s\n" "$ER"
+
+        for part in $(echo "$ER" | tr "/" " \n"); do printf "::add-mask::%s\n" "$part"; done'
+    - name: 检出引擎仓（私有）
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ secrets.ENGINE_REPO }}
+        ssh-key: ${{ secrets.ENGINE_KEY }}
+        path: .engine
+        persist-credentials: false
+    - name: 数据与脚本就位
+      shell: bash
+      run: 'set -e
+
+        [ -d .engine/xiaomi/data ] || { echo "::error::engine missing xiaomi/data"; exit 1; }
+
+        cp -r .engine/xiaomi/data ./data
+
+        cp -r .engine/xiaomi/scripts ./scripts
+
+        ls data | head'
+    - name: 配置 Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+    - name: 生成构建矩阵
+      id: matrix
+      env:
+        DATA_FILE: ${{ inputs.data_file }}
+        DEDUPLICATE_SUBLEVELS: ${{ inputs.deduplicate_sublevels }}
+        KERNEL_FILTER: ${{ inputs.kernel_filter }}
+      run: "args=(\"$DATA_FILE\")\nif [ -n \"$KERNEL_FILTER\" ]; then\n  args+=(--kernel-filter \"$KERNEL_FILTER\")\nfi\nif [ \"$DEDUPLICATE_SUBLEVELS\" = \"true\" ]; then\n  args+=(--deduplicate-sublevels)\nfi\n\nmatrix=$(python scripts/prepare_matrix.py \"${args[@]}\")\necho \"matrix=$matrix\" >> \"$GITHUB_OUTPUT\"\necho \"$matrix\" | python -m json.tool\n"
