@@ -4,7 +4,7 @@ permissions:
   actions: write
 on:
   schedule:
-    - cron: '43 4 */3 * *'
+    - cron: '37 * * * *'
   workflow_dispatch:
     inputs:
       clear_history:
@@ -35,4 +35,5 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           CLEANUP_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
           CLEANUP_RETENTION_DAYS: ${{ github.event_name == 'workflow_dispatch' && inputs.clear_history && '0' || '3' }}
+          CLEANUP_ARTIFACT_RETENTION_HOURS: ${{ github.event_name == 'workflow_dispatch' && inputs.clear_history && '0' || '6' }}
         run: python3 .github/scripts/cleanup_actions.py
