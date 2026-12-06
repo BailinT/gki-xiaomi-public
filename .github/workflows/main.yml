@@ -152,6 +152,7 @@ jobs:
       data_file: ${{ needs.select-kernel-version.outputs.data_file }}
       deduplicate_sublevels: ${{ needs.select-kernel-version.outputs.deduplicate_sublevels == 'true' }}
       kernel_filter: ${{ inputs.kernel_version_filter }}
+    secrets: inherit
   build-selected-kernels:
     needs:
     - prepare-selected-matrix

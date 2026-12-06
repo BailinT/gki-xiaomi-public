@@ -160,6 +160,7 @@ jobs:
     with:
       data_file: ${{ format('data/{0}/5.15.json', inputs.android_version || 'android13') }}
       deduplicate_sublevels: true
+    secrets: inherit
   build-kernels-a13-5-15:
     needs: prepare-matrix
     name: ${{ matrix.kernel_version }}.${{ matrix.sub_level }}-${{ matrix.android_version }}-${{ matrix.os_patch_level }}

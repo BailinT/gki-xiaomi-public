@@ -116,6 +116,7 @@ jobs:
     with:
       data_file: data/android13/5.10.json
       deduplicate_sublevels: false
+    secrets: inherit
   build:
     needs: prepare-matrix
     name: ${{ matrix.kernel_version }}.${{ matrix.sub_level }}-${{ matrix.android_version }}-${{ matrix.os_patch_level }}
