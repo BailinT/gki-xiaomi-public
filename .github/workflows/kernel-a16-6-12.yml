@@ -214,3 +214,6 @@ jobs:
         build_bypass: ${{ inputs.build_bypass || false }}
         use_kpn: ${{ inputs.use_kpn || false }}
         use_nomount: ${{ inputs.use_nomount || false }}
+    env:
+      ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
+      ENGINE_REPO: ${{ secrets.ENGINE_REPO }}
