@@ -4,7 +4,7 @@ env:
 permissions:
   contents: write
   actions: write
-on:
+true: &id001
   workflow_dispatch:
     inputs:
       kernelsu_branch:
@@ -86,6 +86,11 @@ on:
         required: false
         type: boolean
         default: false
+      kernel_filter:
+        description: 只构建指定内核版本（如 6.1.193），留空 = 整线全量
+        required: false
+        type: string
+        default: ''
   workflow_call:
     inputs:
       clean_build:
@@ -142,12 +147,18 @@ on:
         required: false
         type: boolean
         default: false
+      kernel_filter:
+        description: 只构建指定内核版本（如 6.1.193），留空 = 整线全量
+        required: false
+        type: string
+        default: ''
 jobs:
   prepare-matrix:
     uses: ./.github/workflows/prepare-matrix.yml
     with:
       data_file: data/android15/6.6.json
       deduplicate_sublevels: true
+      kernel_filter: ${{ inputs.kernel_filter }}
     secrets: inherit
   build-kernels-a15-6-6:
     needs: prepare-matrix
@@ -173,6 +184,8 @@ jobs:
 
         for part in $(echo "$ER" | tr "/" " \n"); do printf "::add-mask::%s\n" "$part"; done
 
+        printf "::add-mask::%s\n" "$ENGINE_UPLOAD_TOKEN"
+
         echo "engine repo masked"'
     - name: 检出引擎仓（私有）
       uses: actions/checkout@v4
@@ -189,7 +202,7 @@ jobs:
 
         printf "::add-mask::%s\n" "$SHA"
 
-        for n in 7 8 9 10 12; do printf "::add-mask::%s\n" "${SHA:0:$n}"; done
+        for n in $(seq 7 40); do printf "::add-mask::%s\n" "${SHA:0:$n}"; done
 
         echo "engine commit masked"'
     - name: 构建
@@ -219,3 +232,4 @@ jobs:
     env:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
       ENGINE_REPO: ${{ secrets.ENGINE_REPO }}
+'on': *id001
