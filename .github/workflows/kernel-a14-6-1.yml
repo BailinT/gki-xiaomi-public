@@ -4,7 +4,7 @@ env:
 permissions:
   contents: write
   actions: write
-true: &id001
+on: &id001
   workflow_dispatch:
     inputs:
       kernelsu_branch:
@@ -232,4 +232,3 @@ jobs:
     env:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
       ENGINE_REPO: ${{ secrets.ENGINE_REPO }}
-'on': *id001
