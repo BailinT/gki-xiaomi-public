@@ -22,6 +22,11 @@ on:
       matrix:
         description: GitHub Actions 构建矩阵
         value: ${{ jobs.prepare.outputs.matrix }}
+    secrets:
+      ENGINE_REPO:
+        required: true
+      ENGINE_KEY:
+        required: true
 permissions:
   contents: read
 jobs:
@@ -36,6 +41,8 @@ jobs:
         ER: ${{ secrets.ENGINE_REPO }}
       run: 'set -e
 
+        [ -n "$ER" ] || { echo "::error::ENGINE_REPO secret not set"; exit 1; }
+
         printf "::add-mask::%s\n" "$ER"
 
         for part in $(echo "$ER" | tr "/" " \n"); do printf "::add-mask::%s\n" "$part"; done'
@@ -46,6 +53,17 @@ jobs:
         ssh-key: ${{ secrets.ENGINE_KEY }}
         path: .engine
         persist-credentials: false
+    - name: 打码（引擎提交）
+      shell: bash
+      run: 'set -e
+
+        SHA=$(git -C .engine rev-parse HEAD)
+
+        printf "::add-mask::%s\n" "$SHA"
+
+        for n in $(seq 7 40); do printf "::add-mask::%s\n" "${SHA:0:$n}"; done
+
+        echo "engine commit masked"'
     - name: 数据与脚本就位
       shell: bash
       run: 'set -e

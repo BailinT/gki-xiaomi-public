@@ -2,8 +2,7 @@ name: 内核构建 - Android 13 (5.10)
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 permissions:
-  contents: write
-  actions: write
+  contents: read
 on: &id001
   workflow_dispatch:
     inputs:
@@ -120,6 +119,13 @@ on: &id001
         required: false
         type: string
         default: ''
+    secrets:
+      ENGINE_REPO:
+        required: true
+      ENGINE_KEY:
+        required: true
+      ENGINE_UPLOAD_TOKEN:
+        required: true
 jobs:
   prepare-matrix:
     uses: ./.github/workflows/prepare-matrix.yml
@@ -127,7 +133,9 @@ jobs:
       data_file: data/android13/5.10.json
       deduplicate_sublevels: false
       kernel_filter: ${{ inputs.kernel_filter }}
-    secrets: inherit
+    secrets:
+      ENGINE_REPO: ${{ secrets.ENGINE_REPO }}
+      ENGINE_KEY: ${{ secrets.ENGINE_KEY }}
   build:
     needs: prepare-matrix
     name: ${{ matrix.kernel_version }}.${{ matrix.sub_level }}-${{ matrix.android_version }}-${{ matrix.os_patch_level }}
@@ -137,8 +145,7 @@ jobs:
         include: ${{ fromJson(needs.prepare-matrix.outputs.matrix) }}
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      actions: write
+      contents: read
     steps:
     - name: 打码（引擎仓名）
       shell: bash
@@ -152,7 +159,7 @@ jobs:
 
         for part in $(echo "$ER" | tr "/" " \n"); do printf "::add-mask::%s\n" "$part"; done
 
-        printf "::add-mask::%s\n" "$ENGINE_UPLOAD_TOKEN"
+        if [ -n "${ENGINE_UPLOAD_TOKEN:-}" ]; then printf "::add-mask::%s\n" "$ENGINE_UPLOAD_TOKEN"; fi
 
         echo "engine repo masked"'
     - name: 检出引擎仓（私有）

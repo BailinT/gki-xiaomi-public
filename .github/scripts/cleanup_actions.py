@@ -51,7 +51,7 @@ def main():
     ahours = float(os.environ.get('CLEANUP_ARTIFACT_RETENTION_HOURS', '6'))
     acutoff = datetime.now(timezone.utc) - timedelta(hours=ahours)
     root = '/repos/' + repo
-    counts = {'artifacts': 0, 'runs': 0, 'dry_run': dry, 'days': days}
+    counts = {'artifacts': 0, 'runs': 0, 'dry_run': dry, 'days': days, 'artifact_hours': ahours}
 
     for art in items(root + '/actions/artifacts', 'artifacts', token):
         if not old(art, acutoff):
@@ -61,7 +61,7 @@ def main():
             if int(rid) in keep:
                 continue
             run = request(root + '/actions/runs/' + str(int(rid)), token)
-            if run is None or run.get('status') != 'completed' or not old(run, cutoff):
+            if run is None or run.get('status') != 'completed' or not old(run, acutoff):
                 continue
         if not dry:
             request(root + '/actions/artifacts/' + str(int(art['id'])), token, 'DELETE')
