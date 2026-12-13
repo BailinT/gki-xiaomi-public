@@ -23,7 +23,7 @@ on: &id001
       build_time:
         required: false
         type: string
-        default: ''
+        default: Sun Dec 01 08:10:00 UTC 2024
       use_zram:
         required: false
         type: boolean
@@ -46,7 +46,12 @@ on: &id001
         default: false
       droidspaces:
         required: false
-        type: string
+        type: choice
+        options:
+        - 'off'
+        - '678'
+        - '123'
+        - '345'
         default: 'off'
       droidspaces_ntsync:
         required: false
@@ -190,7 +195,7 @@ jobs:
         os_patch_level: ${{ matrix.os_patch_level }}
         revision: ${{ matrix.revision || '' }}
         ksu_variant: ${{ inputs.clean_build && 'Clean' || 'BakaSU' }}
-        ksu_branch: ${{ inputs.kernelsu_branch }}
+        ksu_branch: ${{ inputs.kernelsu_branch || 'main' }}
         version: ${{ inputs.version || '' }}
         build_time: ${{ inputs.build_time || '' }}
         use_zram: ${{ inputs.use_zram }}

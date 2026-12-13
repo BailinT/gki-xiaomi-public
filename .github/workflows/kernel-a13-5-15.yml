@@ -234,7 +234,7 @@ jobs:
         os_patch_level: ${{ matrix.os_patch_level }}
         revision: ${{ matrix.revision || '' }}
         ksu_variant: ${{ inputs.clean_build && 'Clean' || 'BakaSU' }}
-        ksu_branch: ${{ inputs.kernelsu_branch }}
+        ksu_branch: ${{ inputs.kernelsu_branch || 'main' }}
         version: ${{ inputs.version || '' }}
         build_time: ${{ inputs.build_time || '' }}
         use_zram: ${{ inputs.use_zram }}
