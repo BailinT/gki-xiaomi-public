@@ -74,6 +74,11 @@ on: &id001
         required: false
         type: string
         default: ''
+      cache_opt:
+        description: 实验：缓存优化（5.x ccache 基础路径/保存；6.1/6.6 lto none）
+        required: false
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       clean_build:
@@ -124,6 +129,11 @@ on: &id001
         required: false
         type: string
         default: ''
+      cache_opt:
+        description: 实验：缓存优化（5.x ccache 基础路径/保存；6.1/6.6 lto none）
+        required: false
+        type: boolean
+        default: false
     secrets:
       ENGINE_REPO:
         required: true
@@ -209,6 +219,7 @@ jobs:
         build_bypass: ${{ inputs.build_bypass || false }}
         use_kpn: ${{ inputs.use_kpn || false }}
         use_nomount: ${{ inputs.use_nomount || false }}
+        cache_opt: ${{ inputs.cache_opt || false }}
     env:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
       ENGINE_REPO: ${{ secrets.ENGINE_REPO }}
