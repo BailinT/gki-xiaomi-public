@@ -69,6 +69,7 @@ on: &id001
         type: choice
         options:
         - 'off'
+        - 'auto'
         - '678'
         - '123'
         - '345'
