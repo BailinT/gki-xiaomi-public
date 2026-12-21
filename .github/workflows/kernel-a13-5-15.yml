@@ -7,10 +7,28 @@ on: &id001
   workflow_dispatch:
     inputs:
       kernelsu_branch:
-        description: KSU 分支 (main/builtin/自定义commit hash，留空使用默认)
+        description: KSU 分支/tag/commit 覆盖（留空按 Root 变体默认）
         required: false
         type: string
         default: ''
+      ksu_variant:
+        description: Root 变体（BakaSU 默认 / SukiSU-Nova / KernelSU-Next / KernelSU）
+        required: false
+        type: choice
+        options:
+        - BakaSU
+        - SukiSU-Nova
+        - KernelSU-Next
+        - KernelSU
+        default: BakaSU
+      page_size:
+        description: 内核页大小（4k 默认 / 16k 仅 6.6+）
+        required: false
+        type: choice
+        options:
+        - 4k
+        - 16k
+        default: 4k
       android_version:
         description: Android KMI (android13 / android14，默认 android13)
         required: false
@@ -115,8 +133,20 @@ on: &id001
         type: boolean
         default: false
       kernelsu_branch:
-        required: true
+        description: KSU 分支/tag/commit 覆盖（留空按 Root 变体默认）
+        required: false
         type: string
+        default: ''
+      ksu_variant:
+        description: Root 变体（BakaSU 默认 / SukiSU-Nova / KernelSU-Next / KernelSU）
+        required: false
+        type: string
+        default: BakaSU
+      page_size:
+        description: 内核页大小（4k 默认 / 16k 仅 6.6+）
+        required: false
+        type: string
+        default: 4k
       version:
         required: false
         type: string
@@ -244,8 +274,9 @@ jobs:
         sub_level: ${{ matrix.sub_level }}
         os_patch_level: ${{ matrix.os_patch_level }}
         revision: ${{ matrix.revision || '' }}
-        ksu_variant: ${{ inputs.clean_build && 'Clean' || 'BakaSU' }}
-        ksu_branch: ${{ inputs.kernelsu_branch || 'main' }}
+        ksu_variant: ${{ inputs.clean_build && 'Clean' || (inputs.ksu_variant || 'BakaSU') }}
+        ksu_branch: ${{ inputs.kernelsu_branch || '' }}
+        page_size: ${{ inputs.page_size || '4k' }}
         version: ${{ inputs.version || '' }}
         build_time: ${{ inputs.build_time || '' }}
         use_zram: ${{ inputs.use_zram }}

@@ -18,9 +18,27 @@ on:
         - Release
         default: Actions
       kernelsu_branch:
-        description: BakaSU branch (main/dev/自定义，留空使用main)
+        description: KSU 分支/tag/commit 覆盖（留空按 Root 变体默认）
         type: string
-        default: main
+        default: ''
+        required: false
+      ksu_variant:
+        description: Root 变体（BakaSU 默认 / SukiSU-Nova / KernelSU-Next / KernelSU）
+        type: choice
+        options:
+        - BakaSU
+        - SukiSU-Nova
+        - KernelSU-Next
+        - KernelSU
+        default: BakaSU
+        required: false
+      page_size:
+        description: 内核页大小（4k 默认 / 16k 仅 6.6+）
+        type: choice
+        options:
+        - 4k
+        - 16k
+        default: 4k
         required: false
       version:
         description: 自定义版本名 (可选)
@@ -124,13 +142,40 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.resolve.outputs.sha }}
+      variant: ${{ steps.resolve.outputs.variant }}
     steps:
-    - name: 固定 BakaSU 构建提交
+    - name: 按 Root 变体固定构建提交
       id: resolve
       if: inputs.clean_build != true
       env:
-        KSU_BRANCH: ${{ inputs.kernelsu_branch || 'main' }}
-      run: "set -euo pipefail\nif [[ \"$KSU_BRANCH\" =~ ^[a-fA-F0-9]{40}$ ]]; then\n  sha=\"${KSU_BRANCH,,}\"\nelse\n  git check-ref-format --branch \"$KSU_BRANCH\"\n  sha=$(git ls-remote --heads https://github.com/Baka-SU/BakaSU.git \"refs/heads/$KSU_BRANCH\" | awk '{ print $1 }')\nfi\nif [[ ! \"$sha\" =~ ^[a-fA-F0-9]{40}$ ]]; then\n  echo \"::error::找不到 BakaSU 分支或提交: $KSU_BRANCH\"\n  exit 1\nfi\necho \"sha=$sha\" >> \"$GITHUB_OUTPUT\"\n"
+        KSU_VARIANT_IN: ${{ inputs.ksu_variant || 'BakaSU' }}
+        KSU_BRANCH: ${{ inputs.kernelsu_branch || '' }}
+      run: |
+        set -euo pipefail
+        case "$KSU_VARIANT_IN" in
+          BakaSU|Baka-SU) VARIANT=BakaSU; REPO=https://github.com/Baka-SU/BakaSU.git; DEFREF=main ;;
+          SukiSU-Nova|SukiSU|Nova) VARIANT=SukiSU-Nova; REPO=https://github.com/SukiSU-Nova/SukiSU-Nova.git; DEFREF=builtin ;;
+          KernelSU-Next|Next|KSUN) VARIANT=KernelSU-Next; REPO=https://github.com/pershoot/KernelSU-Next.git; DEFREF=dev-susfs ;;
+          KernelSU|Official|KSU) VARIANT=KernelSU; REPO=https://github.com/tiann/KernelSU.git; DEFREF=main ;;
+          *) echo "::error::不支持的 ksu_variant: $KSU_VARIANT_IN"; exit 1 ;;
+        esac
+        REF="${KSU_BRANCH:-$DEFREF}"
+        if [[ "$REF" =~ ^[a-fA-F0-9]{40}$ ]]; then
+          sha="${REF,,}"
+        else
+          sha=""
+          out=$(git ls-remote "$REPO" "refs/heads/$REF" "refs/tags/$REF" "refs/tags/$REF^{}" || true)
+          if [ -n "$out" ]; then
+            sha=$(printf '%s\n' "$out" | awk '$2 ~ /\^\{\}$/ {print $1; found=1; exit} {last=$1} END {if (!found) print last}')
+          fi
+        fi
+        if [[ ! "$sha" =~ ^[a-f0-9]{40}$ ]]; then
+          echo "::error::找不到 $VARIANT 的 ref: $REF"
+          exit 1
+        fi
+        echo "variant=$VARIANT" >> "$GITHUB_OUTPUT"
+        echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        echo "已固定 $VARIANT @ $REF -> $sha"
   select-kernel-version:
     if: inputs.build_kernel_version
     runs-on: ubuntu-latest
@@ -209,8 +254,9 @@ jobs:
         sub_level: ${{ matrix.sub_level }}
         os_patch_level: ${{ matrix.os_patch_level }}
         revision: ${{ matrix.revision || '' }}
-        ksu_variant: ${{ inputs.clean_build && 'Clean' || 'BakaSU' }}
-        ksu_branch: ${{ needs.resolve-ksu-ref.outputs.sha || 'main' }}
+        ksu_variant: ${{ inputs.clean_build && 'Clean' || (inputs.ksu_variant || 'BakaSU') }}
+        ksu_branch: ${{ inputs.clean_build && 'main' || needs.resolve-ksu-ref.outputs.sha || '' }}
+        page_size: ${{ inputs.page_size || '4k' }}
         version: ${{ inputs.version || '' }}
         build_time: ${{ inputs.build_time || '' }}
         use_zram: ${{ inputs.use_zram }}
@@ -237,7 +283,9 @@ jobs:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
     with:
       clean_build: ${{ inputs.clean_build }}
-      kernelsu_branch: ${{ needs.resolve-ksu-ref.outputs.sha || 'main' }}
+      kernelsu_branch: ${{ inputs.clean_build && 'main' || needs.resolve-ksu-ref.outputs.sha || '' }}
+      ksu_variant: ${{ inputs.ksu_variant || 'BakaSU' }}
+      page_size: ${{ inputs.page_size || '4k' }}
       version: ${{ inputs.version }}
       build_time: ${{ inputs.build_time || '' }}
       use_zram: ${{ inputs.use_zram }}
@@ -260,7 +308,9 @@ jobs:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
     with:
       clean_build: ${{ inputs.clean_build }}
-      kernelsu_branch: ${{ needs.resolve-ksu-ref.outputs.sha || 'main' }}
+      kernelsu_branch: ${{ inputs.clean_build && 'main' || needs.resolve-ksu-ref.outputs.sha || '' }}
+      ksu_variant: ${{ inputs.ksu_variant || 'BakaSU' }}
+      page_size: ${{ inputs.page_size || '4k' }}
       version: ${{ inputs.version }}
       build_time: ${{ inputs.build_time || '' }}
       use_zram: ${{ inputs.use_zram }}
@@ -283,7 +333,9 @@ jobs:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
     with:
       clean_build: ${{ inputs.clean_build }}
-      kernelsu_branch: ${{ needs.resolve-ksu-ref.outputs.sha || 'main' }}
+      kernelsu_branch: ${{ inputs.clean_build && 'main' || needs.resolve-ksu-ref.outputs.sha || '' }}
+      ksu_variant: ${{ inputs.ksu_variant || 'BakaSU' }}
+      page_size: ${{ inputs.page_size || '4k' }}
       version: ${{ inputs.version }}
       build_time: ${{ inputs.build_time || '' }}
       use_zram: ${{ inputs.use_zram }}
@@ -307,7 +359,9 @@ jobs:
     with:
       android_version: android14
       clean_build: ${{ inputs.clean_build }}
-      kernelsu_branch: ${{ needs.resolve-ksu-ref.outputs.sha || 'main' }}
+      kernelsu_branch: ${{ inputs.clean_build && 'main' || needs.resolve-ksu-ref.outputs.sha || '' }}
+      ksu_variant: ${{ inputs.ksu_variant || 'BakaSU' }}
+      page_size: ${{ inputs.page_size || '4k' }}
       version: ${{ inputs.version }}
       build_time: ${{ inputs.build_time || '' }}
       use_zram: ${{ inputs.use_zram }}
@@ -330,7 +384,9 @@ jobs:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
     with:
       clean_build: ${{ inputs.clean_build }}
-      kernelsu_branch: ${{ needs.resolve-ksu-ref.outputs.sha || 'main' }}
+      kernelsu_branch: ${{ inputs.clean_build && 'main' || needs.resolve-ksu-ref.outputs.sha || '' }}
+      ksu_variant: ${{ inputs.ksu_variant || 'BakaSU' }}
+      page_size: ${{ inputs.page_size || '4k' }}
       version: ${{ inputs.version }}
       build_time: ${{ inputs.build_time || '' }}
       use_zram: ${{ inputs.use_zram }}
@@ -353,7 +409,9 @@ jobs:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
     with:
       clean_build: ${{ inputs.clean_build }}
-      kernelsu_branch: ${{ needs.resolve-ksu-ref.outputs.sha || 'main' }}
+      kernelsu_branch: ${{ inputs.clean_build && 'main' || needs.resolve-ksu-ref.outputs.sha || '' }}
+      ksu_variant: ${{ inputs.ksu_variant || 'BakaSU' }}
+      page_size: ${{ inputs.page_size || '4k' }}
       version: ${{ inputs.version }}
       build_time: ${{ inputs.build_time || '' }}
       use_zram: ${{ inputs.use_zram }}
@@ -376,7 +434,9 @@ jobs:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
     with:
       clean_build: ${{ inputs.clean_build }}
-      kernelsu_branch: ${{ needs.resolve-ksu-ref.outputs.sha || 'main' }}
+      kernelsu_branch: ${{ inputs.clean_build && 'main' || needs.resolve-ksu-ref.outputs.sha || '' }}
+      ksu_variant: ${{ inputs.ksu_variant || 'BakaSU' }}
+      page_size: ${{ inputs.page_size || '4k' }}
       version: ${{ inputs.version }}
       build_time: ${{ inputs.build_time || '' }}
       use_zram: ${{ inputs.use_zram }}
@@ -399,7 +459,9 @@ jobs:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
     with:
       clean_build: ${{ inputs.clean_build }}
-      kernelsu_branch: ${{ needs.resolve-ksu-ref.outputs.sha || 'main' }}
+      kernelsu_branch: ${{ inputs.clean_build && 'main' || needs.resolve-ksu-ref.outputs.sha || '' }}
+      ksu_variant: ${{ inputs.ksu_variant || 'BakaSU' }}
+      page_size: ${{ inputs.page_size || '4k' }}
       version: ${{ inputs.version }}
       build_time: ${{ inputs.build_time || '' }}
       use_zram: ${{ inputs.use_zram }}
