@@ -12,13 +12,11 @@ on: &id001
         type: string
         default: ''
       ksu_variant:
-        description: Root 变体（BakaSU 默认 / SukiSU-Nova / KernelSU-Next / KernelSU）
+        description: Root 变体（6.18 暂未适配 SUSFS，仅 BakaSU / KernelSU）
         required: false
         type: choice
         options:
         - BakaSU
-        - SukiSU-Nova
-        - KernelSU-Next
         - KernelSU
         default: BakaSU
       page_size:
