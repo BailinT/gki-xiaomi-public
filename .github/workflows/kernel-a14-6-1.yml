@@ -104,6 +104,11 @@ on: &id001
         required: false
         type: boolean
         default: false
+      enable_hwid:
+        description: 启用 HWID 白名单校验（勾选=校验版，不勾=通用版）
+        required: false
+        type: boolean
+        default: false
       kernel_filter:
         description: 只构建指定内核版本（如 6.1.193），留空 = 整线全量
         required: false
@@ -179,6 +184,11 @@ on: &id001
         type: boolean
         default: true
       use_nomount:
+        required: false
+        type: boolean
+        default: false
+      enable_hwid:
+        description: 启用 HWID 白名单校验（勾选=校验版，不勾=通用版）
         required: false
         type: boolean
         default: false
@@ -278,6 +288,7 @@ jobs:
         build_bypass: ${{ inputs.build_bypass || false }}
         use_kpn: ${{ inputs.use_kpn || false }}
         use_nomount: ${{ inputs.use_nomount || false }}
+        enable_hwid: ${{ inputs.enable_hwid || false }}
         cache_opt: ${{ inputs.cache_opt || false }}
     env:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}

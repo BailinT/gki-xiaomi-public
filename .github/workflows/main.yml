@@ -76,6 +76,11 @@ on:
         required: false
         type: boolean
         default: false
+      enable_hwid:
+        description: 启用 HWID 白名单校验（勾选=校验版，不勾=通用版）
+        required: false
+        type: boolean
+        default: false
       clean_build:
         description: 清洁构建 (不集成 KernelSU、SUSFS 和可选补丁)
         type: boolean
@@ -270,6 +275,7 @@ jobs:
         build_bypass: ${{ inputs.build_bypass || false }}
         use_kpn: ${{ inputs.use_kpn || false }}
         use_nomount: ${{ inputs.use_nomount || false }}
+        enable_hwid: ${{ inputs.enable_hwid || false }}
     env:
       ENGINE_UPLOAD_TOKEN: ${{ secrets.ENGINE_UPLOAD_TOKEN }}
       ENGINE_REPO: ${{ secrets.ENGINE_REPO }}
@@ -298,6 +304,7 @@ jobs:
       build_bypass: ${{ inputs.build_bypass }}
       use_kpn: ${{ inputs.use_kpn }}
       use_nomount: ${{ inputs.use_nomount }}
+      enable_hwid: ${{ inputs.enable_hwid || false }}
   build-a13-5-10:
     if: ${{ !inputs.build_kernel_version && (inputs.build_target == 'android13-5.10' || inputs.build_target == 'all') }}
     needs: resolve-ksu-ref
@@ -323,6 +330,7 @@ jobs:
       build_bypass: ${{ inputs.build_bypass }}
       use_kpn: ${{ inputs.use_kpn }}
       use_nomount: ${{ inputs.use_nomount }}
+      enable_hwid: ${{ inputs.enable_hwid || false }}
   build-a13-5-15:
     if: ${{ !inputs.build_kernel_version && (inputs.build_target == 'android13-5.15' || inputs.build_target == 'all') }}
     needs: resolve-ksu-ref
@@ -348,6 +356,7 @@ jobs:
       build_bypass: ${{ inputs.build_bypass }}
       use_kpn: ${{ inputs.use_kpn }}
       use_nomount: ${{ inputs.use_nomount }}
+      enable_hwid: ${{ inputs.enable_hwid || false }}
   build-a14-5-15:
     if: ${{ !inputs.build_kernel_version && (inputs.build_target == 'android14-5.15' || inputs.build_target == 'all') }}
     needs: resolve-ksu-ref
@@ -374,6 +383,7 @@ jobs:
       build_bypass: ${{ inputs.build_bypass }}
       use_kpn: ${{ inputs.use_kpn }}
       use_nomount: ${{ inputs.use_nomount }}
+      enable_hwid: ${{ inputs.enable_hwid || false }}
   build-a14-6-1:
     if: ${{ !inputs.build_kernel_version && (inputs.build_target == 'android14-6.1' || inputs.build_target == 'all') }}
     needs: resolve-ksu-ref
@@ -399,6 +409,7 @@ jobs:
       build_bypass: ${{ inputs.build_bypass }}
       use_kpn: ${{ inputs.use_kpn }}
       use_nomount: ${{ inputs.use_nomount }}
+      enable_hwid: ${{ inputs.enable_hwid || false }}
   build-a15-6-6:
     if: ${{ !inputs.build_kernel_version && (inputs.build_target == 'android15-6.6' || inputs.build_target == 'all') }}
     needs: resolve-ksu-ref
@@ -424,6 +435,7 @@ jobs:
       build_bypass: ${{ inputs.build_bypass }}
       use_kpn: ${{ inputs.use_kpn }}
       use_nomount: ${{ inputs.use_nomount }}
+      enable_hwid: ${{ inputs.enable_hwid || false }}
   build-a16-6-12:
     if: ${{ !inputs.build_kernel_version && (inputs.build_target == 'android16-6.12' || inputs.build_target == 'all') }}
     needs: resolve-ksu-ref
@@ -449,6 +461,7 @@ jobs:
       build_bypass: ${{ inputs.build_bypass }}
       use_kpn: ${{ inputs.use_kpn }}
       use_nomount: ${{ inputs.use_nomount }}
+      enable_hwid: ${{ inputs.enable_hwid || false }}
   build-a17-6-18:
     if: ${{ !inputs.build_kernel_version && (inputs.build_target == 'android17-6.18' || inputs.build_target == 'all') }}
     needs: resolve-ksu-ref
@@ -474,3 +487,4 @@ jobs:
       build_bypass: ${{ inputs.build_bypass }}
       use_kpn: ${{ inputs.use_kpn || false }}
       use_nomount: ${{ inputs.use_nomount || false }}
+      enable_hwid: ${{ inputs.enable_hwid || false }}
